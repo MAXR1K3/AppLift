@@ -1,0 +1,12 @@
+.build/
+.swiftpm/
+dist/
+archive/
+Sources/AppLiftCore/EmbeddedPrivilegedHelper.swift
+__pycache__/
+*.xcuserstate
+xcuserdata/
+.DS_Store
+*.p12
+*.key
+.env

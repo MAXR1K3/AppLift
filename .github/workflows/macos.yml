@@ -1,0 +1,47 @@
+name: AppLift macOS
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check host and prepare fixtures
+        run: |
+          test "$(uname -m)" = arm64
+          test "$(id -u)" != 0
+          swift --version
+          mkdir -p "$RUNNER_TEMP/applift-tests"
+          echo "APPLIFT_TEST_TMPDIR=$RUNNER_TEMP/applift-tests" >> "$GITHUB_ENV"
+      - name: Build helper and release app from source
+        run: python3 scripts/build.py
+      - name: Run Swift tests
+        run: swift test
+      - name: Test native helper without elevation
+        run: python3 scripts/test_native_helper.py
+      - name: Verify packaged application
+        run: |
+          cd dist
+          ditto -x -k AppLift-*-macOS-arm64.zip "$RUNNER_TEMP/unpacked"
+          app="$RUNNER_TEMP/unpacked/AppLift.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          lipo -verify_arch arm64 "$app/Contents/MacOS/AppLift"
+          shasum -a 256 AppLift-*-macOS-arm64.zip > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AppLift-macOS-arm64
+          path: |
+            dist/AppLift-*-macOS-arm64.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
