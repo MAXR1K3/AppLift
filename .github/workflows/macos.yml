@@ -35,7 +35,7 @@ jobs:
           ditto -x -k AppLift-*-macOS-arm64.zip "$RUNNER_TEMP/unpacked"
           app="$RUNNER_TEMP/unpacked/AppLift.app"
           codesign --verify --deep --strict --verbose=2 "$app"
-          lipo -verify_arch arm64 "$app/Contents/MacOS/AppLift"
+          lipo "$app/Contents/MacOS/AppLift" -verify_arch arm64
           shasum -a 256 AppLift-*-macOS-arm64.zip > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
