@@ -21,6 +21,11 @@ extension AppService {
     /// Synchronous, ordinary-user only. Call from Task.detached, with the target/updaters closed.
     /// The source directory is never replaced; failures retain the backup, with no automatic rollback.
     public static func bypassDirectly(_ target: URL, backupDirectory: URL) throws -> DirectBypassResult {
+        try bypassDirectly(target, backupDirectory: backupDirectory, afterBackup: {})
+    }
+
+    // Internal test seam for a change between a completed backup and the final preflight.
+    internal static func bypassDirectly(_ target: URL, backupDirectory: URL, afterBackup: () throws -> Void) throws -> DirectBypassResult {
         var backupURL: URL?
         var phase: OperationFailure.Phase = .preflight
         var cleared = 0
@@ -87,6 +92,7 @@ extension AppService {
                     }
                 }
             }
+            try afterBackup()
             guard try DirectBypassManifest.capture(root) == before else {
                 throw failure("执行前源应用发生变化；未修改源应用。")
             }

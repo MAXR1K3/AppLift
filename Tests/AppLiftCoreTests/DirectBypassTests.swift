@@ -199,14 +199,17 @@ final class DirectBypassTests: XCTestCase {
                 if removeRootQuarantine {
                     XCTAssertEqual(removexattr(app.path, "com.apple.quarantine", XATTR_NOFOLLOW), 0)
                 }
-                XCTAssertEqual(chflags(locked.path, UInt32(UF_IMMUTABLE)), 0)
                 var retained: URL?
                 defer {
                     _ = chflags(locked.path, 0)
                     if let retained { _ = chflags(retained.appendingPathComponent("Contents/zz-locked").path, 0) }
                 }
                 do {
-                    _ = try AppService.bypassDirectly(app, backupDirectory: root.appendingPathComponent("backups"))
+                    // Some versions of ditto cannot copy immutable files. Lock only the
+                    // source after the backup so this tests the execution failure on every host.
+                    _ = try AppService.bypassDirectly(app, backupDirectory: root.appendingPathComponent("backups")) {
+                        XCTAssertEqual(chflags(locked.path, UInt32(UF_IMMUTABLE)), 0)
+                    }
                     XCTFail("Immutable node must prevent removal")
                 } catch let error as DirectBypassFailure {
                     retained = error.backupURL
